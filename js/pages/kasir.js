@@ -590,6 +590,7 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
 
     const auth = getAuthState();
     const roleLabel = auth.isOwner ? 'Owner' : 'Kasir';
+    const userName = auth.profile?.name || roleLabel;
 
     const mobileHero = el('div', { className: 'mobile-pos-hero' }, [
       el('div', { className: 'mobile-hero-top' }, [
@@ -605,12 +606,12 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
         el('button', {
           type: 'button',
           className: 'mobile-account-trigger',
-          'aria-label': `Buka menu navigasi (${auth.isOwner ? 'Ambloy Owner' : 'Ambloy Kasir'})`,
+          'aria-label': `Buka menu navigasi (${userName}, ${roleLabel})`,
           onClick: () => {
             if (typeof openNavDrawer === 'function') openNavDrawer();
           },
         }, [
-          el('span', {}, `Ambloy · ${roleLabel}`),
+          el('span', { className: 'account-name' }, userName),
           createMenuIcon(16),
         ]),
       ]),
@@ -983,13 +984,21 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
       headerChildren.push(el('div', { className: 'cart-customer-row' }, [custInput]));
     }
 
-    const itemsBox = el('div', { className: 'cart-items' });
+    const itemsBox = el('div', { className: `cart-items${cart.items.length ? '' : ' is-empty'}` });
     if (!cart.items.length) {
       itemsBox.append(
         el('div', { className: 'state-box', style: 'margin-top:0.5rem;' }, [
           el('p', { className: 'state-title' }, 'Keranjang masih kosong'),
           el('p', { className: 'state-desc' }, 'Ketuk tombol + pada kartu menu untuk menambah pesanan dengan cepat.'),
-        ])
+        ]),
+        el('img', {
+          className: 'cart-empty-art',
+          src: './assets/barista.svg',
+          alt: '',
+          width: '1500',
+          height: '996',
+          'aria-hidden': 'true',
+        })
       );
     } else {
       for (const it of cart.items) {
@@ -1067,7 +1076,7 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
         },
       }, [
         el('span', { className: 'mobile-cart-icon-wrap' }, [
-          createCartIcon(22),
+          createCartIcon(27),
           count > 0
             ? el('span', { className: 'mobile-cart-badge tabular-nums' }, String(count))
             : null,

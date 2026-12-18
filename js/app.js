@@ -128,7 +128,7 @@ function renderNavDrawer() {
   navDrawerPanel.append(
     el('div', { className: 'drawer-header' }, [
       el('div', {}, [
-        el('div', { className: 'drawer-brand' }, `${STORE_NAME} Coffe`),
+        el('div', { className: 'drawer-brand' }, STORE_NAME),
         el('div', { className: 'drawer-user' }, `${auth.profile?.name || ''} · ${roleLabel}`),
       ]),
       el('button', {
@@ -169,7 +169,7 @@ function renderDock() {
     }, item.label)
   );
 
-  const statusLabel = auth.isPreview ? `${STORE_NAME} · Pratinjau` : STORE_NAME;
+  const userName = auth.profile?.name || 'Pengguna';
   const roleLabel = auth.isOwner ? 'Owner' : 'Kasir';
 
   const logoutBtn = el('button', {
@@ -184,14 +184,23 @@ function renderDock() {
   }, 'Keluar');
 
   dock.append(
-    el('div', { className: 'dock-left' }, navLinks),
+    el('div', { className: 'dock-left' }, [
+      el('a', { href: '#kasir', className: 'dock-brand', 'aria-label': `${STORE_NAME} Coffee, ke halaman Kasir` }, [
+        el('img', {
+          className: 'dock-brand-logo',
+          src: './assets/logo-ambloy.png',
+          alt: '',
+          width: '720',
+          height: '283',
+        }),
+      ]),
+      el('div', { className: 'dock-nav' }, navLinks),
+    ]),
     el('div', { className: 'dock-right' }, [
       el('div', { className: 'store-status' }, [
         el('span', { className: `status-dot${auth.isPreview ? ' is-preview' : ''}`, 'aria-hidden': 'true' }),
-        el('span', {}, statusLabel),
-        el('span', { className: 'store-role-wrap' }, [
-          el('span', { className: 'role-tag' }, `${auth.profile?.name || ''} (${roleLabel})`),
-        ]),
+        el('span', { className: 'store-user' }, userName),
+        el('span', { className: 'role-tag' }, auth.isPreview ? `${roleLabel} · Pratinjau` : roleLabel),
       ]),
       logoutBtn,
     ])
@@ -200,6 +209,7 @@ function renderDock() {
 
 function buildMobileSubpageHeader(auth) {
   const roleLabel = auth.isOwner ? 'Owner' : 'Kasir';
+  const userName = auth.profile?.name || roleLabel;
   return el('div', { className: 'mobile-subpage-bar' }, [
     el('span', { className: 'mobile-subpage-brand' }, [
       el('img', {
@@ -213,10 +223,10 @@ function buildMobileSubpageHeader(auth) {
     el('button', {
       type: 'button',
       className: 'mobile-subpage-menu-btn',
-      'aria-label': `Buka menu navigasi (${STORE_NAME} ${roleLabel})`,
+      'aria-label': `Buka menu navigasi (${userName}, ${roleLabel})`,
       onClick: () => openNavDrawer(),
     }, [
-      el('span', {}, `${STORE_NAME} · ${roleLabel}`),
+      el('span', { className: 'account-name' }, userName),
       createMenuIcon(16),
     ]),
   ]);
