@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Logo Ambloy Coffe">
+  <rect width="64" height="64" rx="16" fill="#43322c"/>
+  <path d="M26 19c-3-3 3-5 0-9M33 19c-3-3 3-5 0-9M40 19c-3-3 3-5 0-9" fill="none" stroke="#f6e9e0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15 27h30v10a13 13 0 0 1-13 13h-4a13 13 0 0 1-13-13z" fill="#f6e9e0"/>
+  <path d="M45 30h3.5a5.5 5.5 0 0 1 0 11H44" fill="none" stroke="#f6e9e0" stroke-width="3" stroke-linecap="round"/>
+  <path d="M13 54h34" stroke="#b07c5e" stroke-width="3" stroke-linecap="round"/>
+</svg>

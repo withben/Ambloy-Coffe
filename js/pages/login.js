@@ -1,7 +1,7 @@
 import { STORE_NAME } from '../config.js';
 import { isSupabaseConfigured } from '../supabase.js';
 import { signInWithPassword, enterPreviewMode } from '../auth.js';
-import { el, clearNode, createCategoryIllustration } from '../utils.js';
+import { el, clearNode } from '../utils.js';
 
 export function renderLoginPage(container, { onSuccess }) {
   clearNode(container);
@@ -102,8 +102,8 @@ export function renderLoginPage(container, { onSuccess }) {
     : null;
 
   const card = el('section', { className: 'login-card', 'aria-labelledby': 'login-heading' }, [
+    el('img', { className: 'brand-logo', src: './assets/logo-ambloy.png', alt: 'Logo Ambloy Coffee', width: '720', height: '283' }),
     el('div', { className: 'brand-header' }, [
-      el('div', { className: 'brand-mark' }, createCategoryIllustration('Kopi', 28)),
       el('div', {}, [
         el('h1', { id: 'login-heading', className: 'brand-title' }, `POS ${STORE_NAME}`),
         el('p', { className: 'brand-subtitle' }, 'Masuk dengan akun kasir atau owner'),
