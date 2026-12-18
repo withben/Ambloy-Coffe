@@ -8,6 +8,73 @@ export function isSupabaseConfigured() {
   return Boolean(SUPABASE_URL && SUPABASE_URL.trim() && SUPABASE_ANON_KEY && SUPABASE_ANON_KEY.trim());
 }
 
+/* Ingat saya: pilihan disimpan di localStorage perangkat ini.
+   Aktif (default): sesi login disimpan di localStorage dan bertahan setelah
+   browser atau aplikasi ditutup. Nonaktif: sesi disimpan di sessionStorage
+   dan hilang saat tab atau aplikasi ditutup. */
+const REMEMBER_KEY = 'ambloy_remember_v1';
+const LAST_EMAIL_KEY = 'ambloy_last_email_v1';
+
+export function getRememberPreference() {
+  try {
+    return window.localStorage.getItem(REMEMBER_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+export function setRememberPreference(remember) {
+  try {
+    window.localStorage.setItem(REMEMBER_KEY, remember ? '1' : '0');
+  } catch {
+    // Abaikan jika storage tidak tersedia (mis. mode privat)
+  }
+}
+
+export function getLastEmail() {
+  try {
+    return window.localStorage.getItem(LAST_EMAIL_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setLastEmail(email) {
+  try {
+    if (email) window.localStorage.setItem(LAST_EMAIL_KEY, email);
+    else window.localStorage.removeItem(LAST_EMAIL_KEY);
+  } catch {
+    // Abaikan
+  }
+}
+
+function safeStorage(kind) {
+  try {
+    return window[kind];
+  } catch {
+    return null;
+  }
+}
+
+const authStorage = {
+  getItem(key) {
+    const local = safeStorage('localStorage');
+    const session = safeStorage('sessionStorage');
+    return local?.getItem(key) ?? session?.getItem(key) ?? null;
+  },
+  setItem(key, value) {
+    const remember = getRememberPreference();
+    const target = safeStorage(remember ? 'localStorage' : 'sessionStorage');
+    const other = safeStorage(remember ? 'sessionStorage' : 'localStorage');
+    other?.removeItem(key);
+    target?.setItem(key, value);
+  },
+  removeItem(key) {
+    safeStorage('localStorage')?.removeItem(key);
+    safeStorage('sessionStorage')?.removeItem(key);
+  },
+};
+
 let clientPromise = null;
 
 export async function getSupabaseClient() {
@@ -18,6 +85,7 @@ export async function getSupabaseClient() {
         auth: {
           persistSession: true,
           autoRefreshToken: true,
+          storage: authStorage,
         },
       })
     );

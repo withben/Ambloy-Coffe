@@ -1,5 +1,5 @@
 import { STORE_NAME } from '../config.js';
-import { isSupabaseConfigured } from '../supabase.js';
+import { isSupabaseConfigured, getRememberPreference, getLastEmail } from '../supabase.js';
 import { signInWithPassword, enterPreviewMode } from '../auth.js';
 import { el, clearNode } from '../utils.js';
 
@@ -14,9 +14,20 @@ export function renderLoginPage(container, { onSuccess }) {
     className: 'input',
     type: 'email',
     inputmode: 'email',
-    autocomplete: 'email',
+    autocomplete: 'username',
+    autocapitalize: 'none',
+    autocorrect: 'off',
+    spellcheck: 'false',
     required: true,
+    value: getRememberPreference() ? getLastEmail() : '',
     placeholder: 'kasir@ambloy.id',
+  });
+
+  const rememberInput = el('input', {
+    id: 'login-remember',
+    className: 'check-input',
+    type: 'checkbox',
+    checked: getRememberPreference(),
   });
 
   const passInput = el('input', {
@@ -49,7 +60,9 @@ export function renderLoginPage(container, { onSuccess }) {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Memeriksa akun...';
       try {
-        await signInWithPassword(emailInput.value.trim(), passInput.value);
+        await signInWithPassword(emailInput.value.trim(), passInput.value, {
+          remember: rememberInput.checked,
+        });
         onSuccess();
       } catch (err) {
         errorBox.textContent = err?.message || 'Gagal masuk. Periksa email dan password.';
@@ -68,6 +81,13 @@ export function renderLoginPage(container, { onSuccess }) {
     el('div', { className: 'field' }, [
       el('label', { className: 'field-label', for: 'login-password' }, 'Password'),
       passInput,
+    ]),
+    el('label', { className: 'check-row', for: 'login-remember' }, [
+      rememberInput,
+      el('span', {}, [
+        el('span', { className: 'check-label' }, 'Ingat saya di perangkat ini'),
+        el('span', { className: 'check-hint' }, 'Tidak perlu login lagi saat membuka aplikasi. Matikan di perangkat bersama.'),
+      ]),
     ]),
     submitBtn,
   ]);

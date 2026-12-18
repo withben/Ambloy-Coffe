@@ -1,4 +1,9 @@
-import { getSupabaseClient, isSupabaseConfigured } from './supabase.js';
+import {
+  getSupabaseClient,
+  isSupabaseConfigured,
+  setRememberPreference,
+  setLastEmail,
+} from './supabase.js';
 
 const PREVIEW_SESSION_KEY = 'ambloy_preview_session_v1';
 
@@ -48,7 +53,14 @@ export async function restoreSession() {
     .eq('id', user.id)
     .single();
 
-  if (profErr || !profile || !profile.active) {
+  if (profErr && profErr.code !== 'PGRST116') {
+    // Gagal karena jaringan atau server, bukan karena akun ditolak.
+    // Sesi tetap disimpan supaya kasir tidak perlu login ulang saat sinyal pulih.
+    clearAuthState();
+    return getAuthState();
+  }
+
+  if (!profile || !profile.active) {
     await sb.auth.signOut();
     clearAuthState();
     return getAuthState();
@@ -60,12 +72,14 @@ export async function restoreSession() {
   return getAuthState();
 }
 
-export async function signInWithPassword(email, password) {
+export async function signInWithPassword(email, password, { remember = true } = {}) {
   const sb = await getSupabaseClient();
   if (!sb) {
     throw new Error('Supabase belum dikonfigurasi pada js/config.js.');
   }
 
+  // Pilihan harus tersimpan sebelum login agar sesi masuk ke penyimpanan yang benar.
+  setRememberPreference(remember);
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error) throw new Error(error.message || 'Email atau password salah.');
 
@@ -86,6 +100,7 @@ export async function signInWithPassword(email, password) {
     throw new Error('Akun dinonaktifkan. Hubungi owner Ambloy.');
   }
 
+  setLastEmail(remember ? email : '');
   currentUser = user;
   currentProfile = profile;
   isPreviewSession = false;
