@@ -519,6 +519,39 @@ textarea:disabled {
   cursor: pointer;
 }
 
+.extra-option {
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.extra-option:has(.check-input:checked),
+.extra-option.is-active {
+  border-color: var(--primary-ink);
+  background: var(--primary-soft);
+}
+
+.extra-option-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  cursor: default;
+}
+
+.extra-option-stepper-ctl {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.stepper-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .check-input {
   flex-shrink: 0;
   width: 22px;

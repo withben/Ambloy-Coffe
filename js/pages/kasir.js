@@ -26,7 +26,7 @@ import {
   showToast,
 } from '../utils.js';
 
-const QUICK_NOTES = ['Less sugar', 'Tanpa gula', 'Less ice', 'Extra shot', 'Hangat'];
+const QUICK_NOTES = ['Less sugar', 'Tanpa gula', 'Less ice', 'Hangat'];
 const FIXED_CATEGORIES = ['Semua', 'Kopi', 'Non-Kopi', 'Makanan', 'Snack'];
 
 export function renderKasirPage(container, { openNavDrawer } = {}) {
@@ -34,6 +34,7 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
 
   let products = [];
   let menuEntries = [];
+  let extraShotProduct = null;
   let loading = true;
   let errorMessage = '';
   let activeCategory = 'Semua';
@@ -164,7 +165,12 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
     let qty = 1;
     let note = '';
     let variantIdx = 0;
+    let extraShotCount = 0;
+    const MAX_EXTRA_SHOT = 10;
     const current = () => entry.variants[variantIdx].product;
+    const canExtraShot = Boolean(extraShotProduct) && normalizeCategory(entry.category) === 'Kopi';
+    const extraShotTotal = () => (canExtraShot ? extraShotProduct.price * extraShotCount : 0);
+    const unitPrice = () => current().price + extraShotTotal();
 
     const noteInput = el('input', {
       id: 'modal-item-note',
@@ -182,7 +188,7 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
     const priceDisplay = el('div', {
       style: 'font-size:1.5rem;font-weight:700;',
       className: 'tabular-nums',
-    }, formatRupiah(current().price));
+    }, formatRupiah(unitPrice()));
 
     const summaryNote = el('div', {
       style: 'font-size:0.875rem;color:var(--muted-foreground);',
@@ -209,6 +215,42 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
         el('span', { className: 'size-option-price tabular-nums' }, formatRupiah(v.product.price)),
       ])
     );
+
+    const extraShotQty = el('span', { className: 'stepper-qty tabular-nums' }, '0');
+    const extraShotSubtotal = el('span', { className: 'check-hint' });
+    const extraShotMinus = el('button', {
+      type: 'button',
+      className: 'stepper-btn',
+      'aria-label': 'Kurangi extra shot',
+      onClick: () => {
+        if (extraShotCount > 0) {
+          extraShotCount -= 1;
+          syncModalSummary();
+        }
+      },
+    }, '−');
+    const extraShotPlus = el('button', {
+      type: 'button',
+      className: 'stepper-btn',
+      'aria-label': 'Tambah extra shot',
+      onClick: () => {
+        if (extraShotCount < MAX_EXTRA_SHOT) {
+          extraShotCount += 1;
+          syncModalSummary();
+        }
+      },
+    }, '+');
+
+    const extraShotRow = canExtraShot
+      ? el('div', { className: 'extra-option extra-option-stepper', id: 'modal-extra-shot-row' }, [
+          el('div', { className: 'extra-option-text' }, [
+            el('span', { className: 'check-label' }, 'Extra Shot'),
+            el('span', { className: 'check-hint' }, `+${formatRupiah(extraShotProduct.price)} per shot, per gelas`),
+            extraShotSubtotal,
+          ]),
+          el('div', { className: 'extra-option-stepper-ctl' }, [extraShotMinus, extraShotQty, extraShotPlus]),
+        ])
+      : null;
 
     const sizePicker = entry.hasSizes
       ? el('div', { className: 'field' }, [
@@ -238,8 +280,17 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
     });
 
     function syncModalSummary() {
-      priceDisplay.textContent = formatRupiah(current().price * qty);
+      priceDisplay.textContent = formatRupiah(unitPrice() * qty);
       qtyValue.textContent = String(qty);
+      if (canExtraShot) {
+        extraShotQty.textContent = String(extraShotCount);
+        extraShotMinus.disabled = extraShotCount === 0;
+        extraShotPlus.disabled = extraShotCount >= MAX_EXTRA_SHOT;
+        extraShotRow.classList.toggle('is-active', extraShotCount > 0);
+        extraShotSubtotal.textContent = extraShotCount > 0
+          ? `${extraShotCount}x = +${formatRupiah(extraShotTotal())} per gelas`
+          : '';
+      }
       summaryNote.textContent = note.trim() ? `Catatan: ${note.trim()}` : 'Tanpa catatan khusus';
 
       const parts = note.split(',').map((s) => s.trim().toLowerCase());
@@ -265,6 +316,7 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
           ]),
         ]),
         sizePicker,
+        extraShotRow,
         el('div', { className: 'field' }, [
           el('label', { className: 'field-label', for: 'modal-item-note' }, 'Catatan item (opsional)'),
           noteInput,
@@ -309,15 +361,18 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
             className: 'btn btn-primary btn-block',
             onClick: () => {
               const chosen = current();
+              const shots = canExtraShot ? extraShotCount : 0;
               addToCart(chosen, qty, note);
+              if (shots > 0) addToCart(extraShotProduct, qty * shots, '');
               closeModal();
-              showToast(`${qty}x ${chosen.name} ditambahkan`);
+              showToast(`${qty}x ${chosen.name}${shots > 0 ? ` + Extra Shot ${shots}x` : ''} ditambahkan`);
             },
           }, 'Tambah ke Keranjang'),
         ]),
       ]),
     ]);
 
+    syncModalSummary();
     openModal(body, { ariaLabel: `Detail ${entry.name}` });
   }
 
@@ -1043,7 +1098,9 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
     renderCatalog();
     try {
       products = await fetchProducts({ includeInactive: false });
-      menuEntries = groupProductsBySize(products);
+      // Extra Shot dijual sebagai tambahan di jendela menu kopi, bukan kartu sendiri.
+      extraShotProduct = products.find((p) => p.name.trim().toLowerCase() === 'extra shot') || null;
+      menuEntries = groupProductsBySize(products.filter((p) => p !== extraShotProduct));
     } catch (err) {
       errorMessage = err?.message || 'Tidak dapat terhubung ke database.';
     } finally {
