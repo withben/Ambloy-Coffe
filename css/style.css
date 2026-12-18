@@ -833,12 +833,19 @@ textarea:disabled {
   overflow: hidden;
 }
 
+.menu-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .product-open-btn {
   width: 100%;
   height: 100%;
   border: none;
   background: transparent;
-  padding: 0.75rem;
+  padding: 0.375rem;
   display: grid;
   place-items: center;
   color: var(--primary-ink);
@@ -961,6 +968,11 @@ textarea:disabled {
   color: var(--primary-ink);
   display: grid;
   place-items: center;
+}
+
+.cart-thumb .menu-photo {
+  width: 40px;
+  height: 40px;
 }
 
 .cart-qty-badge {
@@ -1587,6 +1599,51 @@ textarea:disabled {
   gap: 0.5rem;
 }
 
+.size-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.size-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  min-height: 56px;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--card);
+  color: var(--foreground);
+  text-align: left;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms var(--ease-out);
+}
+
+.size-option:active {
+  transform: scale(0.98);
+}
+
+.size-option.is-selected {
+  border-color: var(--primary-ink);
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 1px var(--primary-ink);
+}
+
+.size-option-label {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.size-option-price {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+.size-option.is-selected .size-option-price {
+  color: var(--primary-ink);
+}
+
 .chip-btn {
   min-height: 44px;
   padding: 0.375rem 0.75rem;
@@ -2049,17 +2106,20 @@ textarea:disabled {
     border-bottom: 1px solid var(--border);
   }
 
-  /* Logo Ambloy menggantikan teks. Teks asli tetap ada untuk pembaca layar. */
-  .mobile-subpage-brand {
-    display: block;
+  /* Logo Ambloy penuh, tanpa tulisan di sebelah atau di bawahnya */
+  .mobile-subpage-brand,
+  .mobile-hero-brand {
+    display: flex;
+    align-items: center;
     flex: 0 0 auto;
-    width: 104px;
-    height: 41px;
-    font-size: 0;
-    color: transparent;
-    overflow: hidden;
-    white-space: nowrap;
-    background: url('../assets/logo-ambloy.png') no-repeat left center / contain;
+    margin: 0;
+  }
+
+  .mobile-brand-logo {
+    display: block;
+    height: 56px;
+    width: auto;
+    max-width: 100%;
   }
 
   .mobile-subpage-menu-btn,
@@ -2193,35 +2253,6 @@ textarea:disabled {
     gap: 0.5rem;
   }
 
-  /* Logo di pojok kiri atas halaman Kasir */
-  .mobile-hero-top::before {
-    content: '';
-    flex: 0 0 auto;
-    width: 104px;
-    height: 41px;
-    background: url('../assets/logo-ambloy.png') no-repeat left center / contain;
-  }
-
-  .mobile-hero-body {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-
-  .mobile-hero-title {
-    margin: 0;
-    font-size: 1.45rem;
-    font-weight: 700;
-    line-height: 1.2;
-  }
-
-  .mobile-hero-art {
-    flex-shrink: 0;
-    opacity: 0.32;
-    color: var(--primary);
-  }
-
   .catalog-topbar {
     position: static;
     border-bottom: none;
@@ -2268,8 +2299,8 @@ textarea:disabled {
 
   .mobile-cat-tiles {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.5rem;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.25rem;
     padding: 0.125rem 0 0.25rem;
   }
 

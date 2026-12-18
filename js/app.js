@@ -201,7 +201,15 @@ function renderDock() {
 function buildMobileSubpageHeader(auth) {
   const roleLabel = auth.isOwner ? 'Owner' : 'Kasir';
   return el('div', { className: 'mobile-subpage-bar' }, [
-    el('span', { className: 'mobile-subpage-brand' }, `${STORE_NAME} Coffe`),
+    el('span', { className: 'mobile-subpage-brand' }, [
+      el('img', {
+        className: 'mobile-brand-logo',
+        src: './assets/logo-ambloy.png',
+        alt: 'Ambloy Coffee',
+        width: '720',
+        height: '283',
+      }),
+    ]),
     el('button', {
       type: 'button',
       className: 'mobile-subpage-menu-btn',

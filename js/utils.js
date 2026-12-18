@@ -123,10 +123,10 @@ export function normalizeCategory(category) {
   if (!raw) return 'Non-Kopi';
   if (raw.includes('kopi') && !raw.includes('non')) return 'Kopi';
   if (raw === 'coffee') return 'Kopi';
+  if (raw.includes('snack')) return 'Snack';
   if (
     raw.includes('makan') ||
     raw.includes('pastry') ||
-    raw.includes('snack') ||
     raw.includes('roti') ||
     raw.includes('food') ||
     raw.includes('kue')
@@ -134,6 +134,67 @@ export function normalizeCategory(category) {
     return 'Makanan';
   }
   return 'Non-Kopi';
+}
+
+const SIZE_SUFFIX = /^(.*?)\s*\((M|XL)\)\s*$/i;
+const SIZE_ORDER = { M: 0, XL: 1 };
+
+/**
+ * Menggabungkan produk berukuran ("Americano (M)" dan "Americano (XL)") menjadi
+ * satu entri menu supaya katalog tidak panjang. Produk tanpa ukuran jadi entri
+ * dengan satu varian. `price` entri adalah harga ukuran terkecil (harga normal).
+ */
+export function groupProductsBySize(products) {
+  const entries = new Map();
+  for (const p of products) {
+    const match = SIZE_SUFFIX.exec(p.name);
+    const baseName = match ? match[1].trim() : p.name;
+    const label = match ? match[2].toUpperCase() : null;
+    const key = match ? `${normalizeCategory(p.category)}::${baseName.toLowerCase()}` : `id::${p.id}`;
+    if (!entries.has(key)) {
+      entries.set(key, { key, name: baseName, category: p.category, variants: [] });
+    }
+    entries.get(key).variants.push({ label, product: p });
+  }
+  const list = [...entries.values()];
+  for (const entry of list) {
+    entry.variants.sort(
+      (a, b) => (SIZE_ORDER[a.label] ?? 9) - (SIZE_ORDER[b.label] ?? 9) || a.product.price - b.product.price
+    );
+    entry.price = entry.variants[0].product.price;
+    entry.hasSizes = entry.variants.length > 1;
+  }
+  return list;
+}
+
+export function menuImageSlug(name) {
+  return String(name || '')
+    .replace(SIZE_SUFFIX, '$1')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Foto menu dari assets/menu/<nama-menu>.webp (ukuran M/XL memakai foto yang sama).
+ * Menu tanpa foto, atau foto yang gagal dimuat, memakai ilustrasi kategori.
+ */
+export function createProductImage(name, category, size = 64) {
+  const slug = menuImageSlug(name);
+  if (!slug) return createCategoryIllustration(category, size);
+  const img = document.createElement('img');
+  img.className = 'menu-photo';
+  img.src = `./assets/menu/${slug}.webp`;
+  img.alt = '';
+  img.width = size;
+  img.height = size;
+  img.decoding = 'async';
+  img.loading = 'lazy';
+  img.addEventListener('error', () => {
+    img.replaceWith(createCategoryIllustration(category, size));
+  }, { once: true });
+  return img;
 }
 
 export function createCartIcon(size = 20) {

@@ -16,7 +16,9 @@ import {
   clearNode,
   formatRupiah,
   normalizeCategory,
+  groupProductsBySize,
   createCategoryIllustration,
+  createProductImage,
   createCartIcon,
   createMenuIcon,
   openModal,
@@ -25,12 +27,13 @@ import {
 } from '../utils.js';
 
 const QUICK_NOTES = ['Less sugar', 'Tanpa gula', 'Less ice', 'Extra shot', 'Hangat'];
-const FIXED_CATEGORIES = ['Semua', 'Kopi', 'Non-Kopi', 'Makanan'];
+const FIXED_CATEGORIES = ['Semua', 'Kopi', 'Non-Kopi', 'Makanan', 'Snack'];
 
 export function renderKasirPage(container, { openNavDrawer } = {}) {
   clearNode(container);
 
   let products = [];
+  let menuEntries = [];
   let loading = true;
   let errorMessage = '';
   let activeCategory = 'Semua';
@@ -67,8 +70,8 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
     const qtyMap = getProductQtyMap();
     const badges = catalogPane.querySelectorAll('[data-product-qty-id]');
     for (const badge of badges) {
-      const pid = Number(badge.dataset.productQtyId);
-      const q = qtyMap.get(pid) || 0;
+      const ids = badge.dataset.productQtyId.split(',').map(Number);
+      const q = ids.reduce((sum, pid) => sum + (qtyMap.get(pid) || 0), 0);
       badge.textContent = q > 0 ? `${q}x` : '';
       badge.hidden = q <= 0;
       const card = badge.closest('.product-card');
@@ -97,7 +100,7 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
 
   function getFilteredProducts() {
     const q = searchQuery.trim().toLowerCase();
-    const list = products.filter((p) => {
+    const list = menuEntries.filter((p) => {
       const cat = normalizeCategory(p.category);
       const catOk = activeCategory === 'Semua' || cat === activeCategory;
       const qOk = !q || p.name.toLowerCase().includes(q) || cat.toLowerCase().includes(q);
@@ -157,9 +160,11 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
     openModal(form, { narrow: true, ariaLabel: 'Isi nama pelanggan atau nomor meja' });
   }
 
-  function openProductDetailModal(product) {
+  function openProductDetailModal(entry) {
     let qty = 1;
     let note = '';
+    let variantIdx = 0;
+    const current = () => entry.variants[variantIdx].product;
 
     const noteInput = el('input', {
       id: 'modal-item-note',
@@ -177,13 +182,40 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
     const priceDisplay = el('div', {
       style: 'font-size:1.5rem;font-weight:700;',
       className: 'tabular-nums',
-    }, formatRupiah(product.price));
+    }, formatRupiah(current().price));
 
     const summaryNote = el('div', {
       style: 'font-size:0.875rem;color:var(--muted-foreground);',
     }, 'Tanpa catatan khusus');
 
     const qtyValue = el('span', { className: 'stepper-qty' }, String(qty));
+
+    const sizeButtons = entry.variants.map((v, idx) =>
+      el('button', {
+        type: 'button',
+        className: `size-option${idx === variantIdx ? ' is-selected' : ''}`,
+        role: 'radio',
+        'aria-checked': idx === variantIdx ? 'true' : 'false',
+        onClick: () => {
+          variantIdx = idx;
+          sizeButtons.forEach((btn, i) => {
+            btn.classList.toggle('is-selected', i === variantIdx);
+            btn.setAttribute('aria-checked', i === variantIdx ? 'true' : 'false');
+          });
+          syncModalSummary();
+        },
+      }, [
+        el('span', { className: 'size-option-label' }, v.label),
+        el('span', { className: 'size-option-price tabular-nums' }, formatRupiah(v.product.price)),
+      ])
+    );
+
+    const sizePicker = entry.hasSizes
+      ? el('div', { className: 'field' }, [
+          el('span', { className: 'field-label', id: 'modal-size-label' }, 'Ukuran'),
+          el('div', { className: 'size-options', role: 'radiogroup', 'aria-labelledby': 'modal-size-label' }, sizeButtons),
+        ])
+      : null;
 
     const chipButtons = QUICK_NOTES.map((preset) => {
       const btn = el('button', {
@@ -206,7 +238,7 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
     });
 
     function syncModalSummary() {
-      priceDisplay.textContent = formatRupiah(product.price * qty);
+      priceDisplay.textContent = formatRupiah(current().price * qty);
       qtyValue.textContent = String(qty);
       summaryNote.textContent = note.trim() ? `Catatan: ${note.trim()}` : 'Tanpa catatan khusus';
 
@@ -226,12 +258,13 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
           }, '< Kembali'),
         ]),
         el('div', { className: 'modal-item-head' }, [
-          el('div', { className: 'modal-preview-box' }, createCategoryIllustration(product.category, 72)),
+          el('div', { className: 'modal-preview-box' }, createProductImage(entry.name, entry.category, 120)),
           el('div', {}, [
-            el('h2', { style: 'margin:0;font-size:1.25rem;' }, product.name),
-            el('p', { style: 'margin:0.2rem 0 0;color:var(--muted-foreground);font-size:0.875rem;' }, product.category),
+            el('h2', { style: 'margin:0;font-size:1.25rem;' }, entry.name),
+            el('p', { style: 'margin:0.2rem 0 0;color:var(--muted-foreground);font-size:0.875rem;' }, normalizeCategory(entry.category)),
           ]),
         ]),
+        sizePicker,
         el('div', { className: 'field' }, [
           el('label', { className: 'field-label', for: 'modal-item-note' }, 'Catatan item (opsional)'),
           noteInput,
@@ -275,16 +308,17 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
             type: 'button',
             className: 'btn btn-primary btn-block',
             onClick: () => {
-              addToCart(product, qty, note);
+              const chosen = current();
+              addToCart(chosen, qty, note);
               closeModal();
-              showToast(`${qty}x ${product.name} ditambahkan`);
+              showToast(`${qty}x ${chosen.name} ditambahkan`);
             },
           }, 'Tambah ke Keranjang'),
         ]),
       ]),
     ]);
 
-    openModal(body, { ariaLabel: `Detail ${product.name}` });
+    openModal(body, { ariaLabel: `Detail ${entry.name}` });
   }
 
   function openEditNoteModal(item) {
@@ -504,6 +538,15 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
 
     const mobileHero = el('div', { className: 'mobile-pos-hero' }, [
       el('div', { className: 'mobile-hero-top' }, [
+        el('h1', { className: 'mobile-hero-brand' }, [
+          el('img', {
+            className: 'mobile-brand-logo',
+            src: './assets/logo-ambloy.png',
+            alt: 'Ambloy Coffee',
+            width: '720',
+            height: '283',
+          }),
+        ]),
         el('button', {
           type: 'button',
           className: 'mobile-account-trigger',
@@ -515,9 +558,6 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
           el('span', {}, `Ambloy · ${roleLabel}`),
           createMenuIcon(16),
         ]),
-      ]),
-      el('div', { className: 'mobile-hero-body' }, [
-        el('h1', { className: 'mobile-hero-title' }, 'Ambloy Coffe'),
       ]),
     ]);
 
@@ -561,7 +601,7 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
       className: 'input',
       type: 'search',
       value: searchQuery,
-      placeholder: 'Cari menu kopi, minuman, makanan...',
+      placeholder: 'Cari menu...',
       'aria-label': 'Cari menu',
       onInput: (e) => {
         searchQuery = e.target.value;
@@ -636,11 +676,13 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
       if (!filtered.length) {
         gridWrap.append(
           el('div', { className: 'state-box' }, [
-            el('h2', { className: 'state-title' }, 'Menu tidak ditemukan'),
+            el('h2', { className: 'state-title' }, !searchQuery.trim() && activeCategory !== 'Semua' && products.length ? `${activeCategory} masih kosong` : 'Menu tidak ditemukan'),
             el('p', { className: 'state-desc' },
-              products.length
-                ? 'Tidak ada menu yang cocok dengan pencarian atau kategori ini.'
-                : 'Belum ada produk aktif. Owner dapat menambahkan menu pada halaman Menu.'
+              !products.length
+                ? 'Belum ada produk aktif. Owner dapat menambahkan menu pada halaman Menu.'
+                : !searchQuery.trim() && activeCategory !== 'Semua'
+                  ? `Belum ada menu di kategori ${activeCategory}.`
+                  : 'Tidak ada menu yang cocok dengan pencarian atau kategori ini.'
             ),
             products.length
               ? el('button', {
@@ -660,7 +702,7 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
 
       if (activeCategory === 'Semua' && !searchQuery.trim() && sortBy === 'name-asc') {
         const grouped = new Map();
-        for (const catKey of ['Kopi', 'Non-Kopi', 'Makanan']) {
+        for (const catKey of ['Kopi', 'Non-Kopi', 'Makanan', 'Snack']) {
           grouped.set(catKey, []);
         }
         for (const p of filtered) {
@@ -707,40 +749,54 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
       }
     }
 
-    function buildProductCard(product) {
-      const initialQty = getProductQtyMap().get(product.id) || 0;
+    function buildProductCard(entry) {
+      const ids = entry.variants.map((v) => v.product.id);
+      const qtyMap = getProductQtyMap();
+      const initialQty = ids.reduce((sum, id) => sum + (qtyMap.get(id) || 0), 0);
+      const single = entry.variants[0].product;
+      const catMeta = entry.hasSizes
+        ? `${normalizeCategory(entry.category)} · ${entry.variants.map((v) => v.label).join('/')}`
+        : normalizeCategory(entry.category);
       return el('article', { className: `product-card${initialQty > 0 ? ' in-cart' : ''}` }, [
         el('div', { className: 'product-media' }, [
           el('span', {
             className: 'product-cart-count tabular-nums',
-            dataset: { productQtyId: String(product.id) },
+            dataset: { productQtyId: ids.join(',') },
             hidden: initialQty <= 0,
             'aria-live': 'polite',
           }, initialQty > 0 ? `${initialQty}x` : ''),
           el('button', {
             type: 'button',
             className: 'product-open-btn',
-            'aria-label': `Pilih detail dan catatan untuk ${product.name}`,
-            onClick: () => openProductDetailModal(product),
-          }, createCategoryIllustration(product.category, 64)),
+            'aria-label': entry.hasSizes
+              ? `Pilih ukuran dan catatan untuk ${entry.name}`
+              : `Pilih detail dan catatan untuk ${entry.name}`,
+            onClick: () => openProductDetailModal(entry),
+          }, createProductImage(entry.name, entry.category, 160)),
           el('button', {
             type: 'button',
             className: 'product-quick-add',
-            'aria-label': `Tambah ${product.name} ke keranjang`,
+            'aria-label': entry.hasSizes
+              ? `Pilih ukuran ${entry.name}`
+              : `Tambah ${entry.name} ke keranjang`,
             onClick: () => {
-              addToCart(product, 1, '');
-              showToast(`+1 ${product.name}`);
+              if (entry.hasSizes) {
+                openProductDetailModal(entry);
+                return;
+              }
+              addToCart(single, 1, '');
+              showToast(`+1 ${single.name}`);
             },
           }, '+'),
         ]),
         el('button', {
           type: 'button',
           className: 'product-info-btn',
-          onClick: () => openProductDetailModal(product),
+          onClick: () => openProductDetailModal(entry),
         }, [
-          el('span', { className: 'product-name' }, product.name),
-          el('span', { className: 'product-cat-meta' }, normalizeCategory(product.category)),
-          el('span', { className: 'product-price' }, formatRupiah(product.price)),
+          el('span', { className: 'product-name' }, entry.name),
+          el('span', { className: 'product-cat-meta' }, catMeta),
+          el('span', { className: 'product-price' }, formatRupiah(entry.price)),
         ]),
       ]);
     }
@@ -885,7 +941,7 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
         itemsBox.append(
           el('div', { className: 'cart-item' }, [
             el('div', { className: 'cart-thumb' }, [
-              createCategoryIllustration(it.category, 28),
+              createProductImage(it.name, it.category, 28),
               el('span', { className: 'cart-qty-badge tabular-nums' }, String(it.qty)),
             ]),
             el('div', { className: 'cart-item-body' }, [
@@ -987,6 +1043,7 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
     renderCatalog();
     try {
       products = await fetchProducts({ includeInactive: false });
+      menuEntries = groupProductsBySize(products);
     } catch (err) {
       errorMessage = err?.message || 'Tidak dapat terhubung ke database.';
     } finally {

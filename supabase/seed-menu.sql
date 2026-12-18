@@ -2,7 +2,7 @@
 -- Jalankan di SQL Editor Supabase, setelah schema.sql.
 -- Aman dijalankan ulang: produk dengan nama dan kategori yang sama dilewati.
 -- Tiap ukuran (M dan XL) menjadi satu produk sendiri, misalnya "Americano (M)".
--- Kategori mengikuti tab Kasir: Kopi, Non-Kopi, Makanan.
+-- Kategori mengikuti tab Kasir: Kopi, Non-Kopi, Makanan (dikosongkan dulu), Snack.
 -- Extra Shot masuk Kopi, Mineral masuk Non-Kopi.
 
 insert into products (name, category, price, active)
@@ -54,11 +54,11 @@ from (values
   ('Matcha (M)', 'Non-Kopi', 15000),
   ('Matcha (XL)', 'Non-Kopi', 20000),
   ('Mineral', 'Non-Kopi', 5000),
-  ('Mix Platter A', 'Makanan', 25000),
-  ('Mix Platter B', 'Makanan', 35000),
-  ('French Fries', 'Makanan', 15000),
-  ('Sosis', 'Makanan', 15000),
-  ('Nugget', 'Makanan', 15000)
+  ('Mix Platter A', 'Snack', 25000),
+  ('Mix Platter B', 'Snack', 35000),
+  ('French Fries', 'Snack', 15000),
+  ('Sosis', 'Snack', 15000),
+  ('Nugget', 'Snack', 15000)
 ) as v(name, category, price)
 where not exists (
   select 1 from products p where p.name = v.name and p.category = v.category

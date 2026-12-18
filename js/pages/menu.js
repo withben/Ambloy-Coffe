@@ -29,6 +29,7 @@ export function renderMenuPage(container) {
       el('option', { value: 'Kopi' }),
       el('option', { value: 'Non-Kopi' }),
       el('option', { value: 'Makanan' }),
+      el('option', { value: 'Snack' }),
     ]);
 
     const catInput = el('input', {
@@ -39,7 +40,7 @@ export function renderMenuPage(container) {
       required: true,
       maxlength: '40',
       value: existing?.category || '',
-      placeholder: 'Kopi, Non-Kopi, atau Makanan',
+      placeholder: 'Kopi, Non-Kopi, Makanan, atau Snack',
     });
 
     const priceInput = el('input', {
