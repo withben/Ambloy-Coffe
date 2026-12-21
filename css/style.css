@@ -516,18 +516,18 @@ textarea:disabled {
   z-index: -1;
 }
 
-/* Layar lebar: kartu di kiri, barista di kanan supaya tidak tertutup */
+/* Layar lebar: kartu di kanan, barista di kiri supaya tidak tertutup */
 @media (min-width: 900px) {
   .login-page {
-    justify-items: start;
+    justify-items: end;
     padding-inline: clamp(2rem, 9vw, 8rem);
   }
 
   .login-page::before {
-    inset: auto 0 0 auto;
+    inset: auto auto 0 0;
     width: min(780px, 56%);
     transform: none;
-    background-position: right bottom;
+    background-position: left bottom;
     opacity: 0.32;
   }
 }

@@ -1,3 +1,5 @@
+import { buildQrisImage } from '../qris.js';
+import { QRIS_BATAS_DETIK } from '../config.js';
 import { fetchProducts, createOrderRpc } from '../supabase.js';
 import { getAuthState } from '../auth.js';
 import {
@@ -416,6 +418,7 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
     let method = 'cash';
     let paidAmount = total;
     let submitting = false;
+    let qrisTimer = null;
 
     const modalContainer = el('div', { style: 'display:flex;flex-direction:column;gap:1rem;' });
 
@@ -450,6 +453,10 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
         disabled: !isCashValid || submitting,
         onClick: async () => {
           if (submitting) return;
+          if (method === 'qris') {
+            renderQrisStep();
+            return;
+          }
           errorBox.hidden = true;
           submitting = true;
           confirmBtn.disabled = true;
@@ -480,7 +487,7 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
             confirmBtn.textContent = 'Konfirmasi Pembayaran';
           }
         },
-      }, 'Konfirmasi Pembayaran');
+      }, method === 'qris' ? 'Tampilkan QRIS' : 'Konfirmasi Pembayaran');
 
       function syncCashFeedback() {
         const diff = paidAmount - total;
@@ -533,7 +540,9 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
             el('div', { className: 'note-chips' }, quickCashButtons.map((q) => q.chip)),
             changeText,
           ])
-        : el('div', { className: 'alert alert-info' }, `Pembayaran ${method.toUpperCase()} dicatat sesuai total tagihan ${formatRupiah(total)}.`);
+        : el('div', { className: 'alert alert-info' }, method === 'qris'
+            ? `QR akan berisi nominal ${formatRupiah(total)} dan berlaku ${QRIS_BATAS_DETIK / 60} menit.`
+            : `Pembayaran DEBIT dicatat sesuai total tagihan ${formatRupiah(total)}.`);
 
       if (method === 'cash') syncCashFeedback();
 
@@ -554,6 +563,108 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
         cashSection,
         confirmBtn
       );
+    }
+
+    function renderQrisStep() {
+      clearInterval(qrisTimer);
+      clearNode(modalContainer);
+      const deadline = Date.now() + QRIS_BATAS_DETIK * 1000;
+      const errorBox = el('div', { className: 'alert alert-error', role: 'alert', hidden: true });
+      const clock = el('div', { className: 'tabular-nums', role: 'timer', style: 'text-align:center;font-size:1.5rem;font-weight:700;' });
+
+      const backBtn = el('button', {
+        type: 'button',
+        className: 'btn btn-muted',
+        onClick: () => {
+          clearInterval(qrisTimer);
+          renderPaymentForm();
+        },
+      }, 'Batalkan');
+
+      const paidBtn = el('button', {
+        type: 'button',
+        className: 'btn btn-primary',
+        onClick: async () => {
+          if (submitting) return;
+          if (Date.now() >= deadline) {
+            tick();
+            return;
+          }
+          submitting = true;
+          paidBtn.disabled = true;
+          backBtn.disabled = true;
+          paidBtn.textContent = 'Menyimpan...';
+          errorBox.hidden = true;
+          clearInterval(qrisTimer);
+          try {
+            const createdOrder = await createOrderRpc({
+              clientRef: cart.clientRef,
+              customer: cart.customer,
+              method: 'qris',
+              paid: total,
+              items: cart.items.map((it) => ({ product_id: it.product_id, qty: it.qty, note: it.note || null })),
+            }, getAuthState().profile);
+            clearCart();
+            mobileCartOpen = false;
+            renderReceiptStep(createdOrder);
+          } catch (err) {
+            errorBox.textContent = err?.message || 'Gagal menyimpan. Keranjang masih aman, coba lagi.';
+            errorBox.hidden = false;
+            submitting = false;
+            paidBtn.disabled = false;
+            backBtn.disabled = false;
+            paidBtn.textContent = 'Sudah Dibayar';
+            qrisTimer = setInterval(tick, 500);
+          }
+        },
+      }, 'Sudah Dibayar');
+
+      function tick() {
+        // Modal ditutup: hentikan hitung mundur, tidak ada yang tersimpan.
+        if (!clock.isConnected) {
+          clearInterval(qrisTimer);
+          return;
+        }
+        const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        clock.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+        if (left === 0) renderQrisExpired();
+      }
+
+      let qrImage;
+      try {
+        qrImage = buildQrisImage(total);
+      } catch {
+        qrImage = el('div', { className: 'alert alert-error', role: 'alert' }, 'QR gagal dibuat. Muat ulang halaman atau pakai QRIS cetak.');
+        paidBtn.disabled = true;
+      }
+
+      modalContainer.append(
+        el('h2', { style: 'margin:0;font-size:1.25rem;text-align:center;' }, 'Scan untuk membayar'),
+        el('div', { className: 'tabular-nums', style: 'text-align:center;font-size:1.75rem;font-weight:700;' }, formatRupiah(total)),
+        qrImage,
+        clock,
+        el('p', { style: 'margin:0;text-align:center;color:var(--muted-foreground);' }, 'Cek uang masuk di aplikasi merchant sebelum menekan Sudah Dibayar.'),
+        errorBox,
+        el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:0.625rem;' }, [backBtn, paidBtn])
+      );
+      tick();
+      qrisTimer = setInterval(tick, 500);
+      backBtn.focus();
+    }
+
+    function renderQrisExpired() {
+      clearInterval(qrisTimer);
+      clearNode(modalContainer);
+      const retryBtn = el('button', { type: 'button', className: 'btn btn-primary', onClick: () => renderQrisStep() }, 'Buat QR Baru');
+      modalContainer.append(
+        el('h2', { style: 'margin:0;font-size:1.25rem;' }, 'Waktu habis, pembayaran dibatalkan'),
+        el('div', { className: 'alert alert-error', role: 'alert' }, 'Transaksi belum disimpan dan keranjang masih ada. Cek uang masuk dulu. Kalau sudah masuk, buat QR baru lalu tekan Sudah Dibayar tanpa minta pelanggan scan lagi.'),
+        el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:0.625rem;' }, [
+          el('button', { type: 'button', className: 'btn btn-muted', onClick: () => renderPaymentForm() }, 'Ganti Metode'),
+          retryBtn,
+        ])
+      );
+      retryBtn.focus();
     }
 
     function renderReceiptStep(order) {

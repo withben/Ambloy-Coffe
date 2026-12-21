@@ -132,7 +132,7 @@ function defaultPreviewDb() {
   };
 }
 
-function loadPreviewDb() {
+export function loadPreviewDb() {
   try {
     const raw = window.localStorage.getItem(PREVIEW_STORAGE_KEY);
     if (!raw) {
@@ -155,7 +155,7 @@ function loadPreviewDb() {
   }
 }
 
-function savePreviewDb(db) {
+export function savePreviewDb(db) {
   window.localStorage.setItem(PREVIEW_STORAGE_KEY, JSON.stringify(db));
 }
 

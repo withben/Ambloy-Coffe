@@ -3,6 +3,7 @@ import { restoreSession, getAuthState, signOut } from './auth.js';
 import { parseHashRoute, navigateTo } from './router.js';
 import { renderLoginPage } from './pages/login.js';
 import { renderKasirPage } from './pages/kasir.js';
+import { renderShiftPage } from './pages/shift.js';
 import { renderRiwayatPage } from './pages/riwayat.js';
 import { renderStokPage } from './pages/stok.js';
 import { renderLaporanPage } from './pages/laporan.js';
@@ -27,6 +28,7 @@ function cleanupLegacyTheme() {
 function getNavItems(auth) {
   const items = [
     { route: 'kasir', label: 'Kasir' },
+    { route: 'shift', label: 'Shift' },
     { route: 'riwayat', label: 'Riwayat' },
     { route: 'stok', label: 'Stok' },
   ];
@@ -286,7 +288,10 @@ function renderCurrentRoute() {
   const pageHost = el('div', { className: 'subpage-host' });
   main.append(subHeader, pageHost);
 
-  if (route === 'riwayat') {
+  if (route === 'shift') {
+    document.title = `Shift - POS ${STORE_NAME}`;
+    renderShiftPage(pageHost);
+  } else if (route === 'riwayat') {
     document.title = `Riwayat - POS ${STORE_NAME}`;
     renderRiwayatPage(pageHost);
   } else if (route === 'stok') {

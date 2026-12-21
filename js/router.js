@@ -1,4 +1,4 @@
-const VALID_ROUTES = ['login', 'kasir', 'riwayat', 'stok', 'laporan', 'menu'];
+const VALID_ROUTES = ['login', 'kasir', 'shift', 'riwayat', 'stok', 'laporan', 'menu'];
 
 export function parseHashRoute() {
   const raw = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
