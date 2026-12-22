@@ -13,6 +13,7 @@ import {
   clearCart,
 } from '../store.js';
 import { buildReceiptElement, printOrderReceipt } from '../receipt.js';
+import { buildPrinterSettings, getPrinterSettings } from '../printer.js';
 import {
   el,
   clearNode,
@@ -675,6 +676,7 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
           el('span', { className: 'badge badge-paid' }, 'Lunas'),
         ]),
         buildReceiptElement(order),
+        buildPrinterSettings(),
         el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:0.625rem;' }, [
           el('button', {
             type: 'button',
@@ -688,6 +690,7 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
           }, 'Pesanan Baru'),
         ])
       );
+      if (getPrinterSettings().auto) printOrderReceipt(order, { auto: true });
     }
 
     renderPaymentForm();

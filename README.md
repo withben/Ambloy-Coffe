@@ -17,6 +17,7 @@ pos-ambloy/
 │   ├── router.js          # Hash router (#login, #kasir, #riwayat, #stok, #laporan, #menu)
 │   ├── store.js           # State keranjang + localStorage + client_ref UUID
 │   ├── receipt.js         # Render & cetak struk 58 mm
+│   ├── printer.js         # Kirim struk ke Thermer (iOS) / RawBT (Android), cetak otomatis
 │   ├── printReport.js     # Render & cetak laporan tabel PDF A4 (font Arial)
 │   └── pages/
 │       ├── kasir.js       # Katalog, modal catatan item, keranjang, pembayaran

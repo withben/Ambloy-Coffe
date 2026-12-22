@@ -1,5 +1,6 @@
 import { STORE_NAME } from './config.js';
 import { triggerReceiptPrint } from './printReport.js';
+import { sendToPrinterApp } from './printer.js';
 import { el, clearNode, formatRupiah, formatDateTimeWIB, methodLabel } from './utils.js';
 
 export function buildReceiptElement(order) {
@@ -60,7 +61,33 @@ export function buildReceiptElement(order) {
   ]);
 }
 
-export function printOrderReceipt(order) {
+function receiptLines(order) {
+  const rule = { rule: true };
+  const change = Math.max(0, (order.paid || 0) - (order.total || 0));
+  return [
+    { text: `Coffee Shop ${STORE_NAME}`, center: true, bold: true, big: true },
+    { text: `No. #${order.id}`, center: true },
+    { text: formatDateTimeWIB(order.created_at), center: true },
+    rule,
+    { text: 'Kasir', right: order.cashier_name || 'Kasir' },
+    order.customer && { text: 'Pelanggan', right: order.customer },
+    order.status === 'void' && { text: `STATUS: VOID (${order.void_reason || '-'})`, bold: true },
+    rule,
+    ...(order.items || []).flatMap((it) => [
+      { text: `${it.qty}x ${it.name}`, right: formatRupiah(it.price * it.qty) },
+      it.note && { text: `Catatan: ${it.note}` },
+    ]),
+    rule,
+    { text: 'TOTAL', right: formatRupiah(order.total), bold: true },
+    { text: `Bayar (${methodLabel(order.method)})`, right: formatRupiah(order.paid) },
+    order.method === 'cash' && { text: 'Kembalian', right: formatRupiah(change) },
+    rule,
+    { text: 'Terima kasih telah berkunjung!', center: true },
+  ].filter(Boolean);
+}
+
+export async function printOrderReceipt(order, options) {
+  if (await sendToPrinterApp(receiptLines(order), options)) return;
   const host = document.getElementById('print-receipt');
   if (!host) return;
   clearNode(host);

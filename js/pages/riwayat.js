@@ -1,6 +1,7 @@
 import { fetchOrdersByDate, fetchOrdersByMonth, voidOrderRpc } from '../supabase.js';
 import { getAuthState } from '../auth.js';
 import { buildReceiptElement, printOrderReceipt } from '../receipt.js';
+import { buildPrinterSettings } from '../printer.js';
 import { printA4Report } from '../printReport.js';
 import {
   el,
@@ -330,6 +331,7 @@ export function renderRiwayatPage(container) {
         ? el('div', { className: 'alert alert-error' }, `Alasan void: ${activeOrder.void_reason || '-'}`)
         : null,
       buildReceiptElement(activeOrder),
+      buildPrinterSettings(),
       el('div', { style: 'display:flex;flex-wrap:wrap;gap:0.625rem;' }, detailActions),
     ]);
 
