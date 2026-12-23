@@ -34,6 +34,8 @@ export const MENU_ITEMS = [
   { id: 'moccacino', category: 'coffee', name: 'Moccacino', sizes: sized(15, 20) },
   { id: 'butterscotch', category: 'coffee', name: 'Butterscotch', sizes: sized(15, 20) },
 
+  { id: 'tubruk', category: 'coffee', name: 'Tubruk', price: K(6) },
+
   // Non Coffee
   { id: 'lemon-tea', category: 'non-coffee', name: 'Lemon Tea', sizes: sized(13, 18) },
   { id: 'lychee-tea', category: 'non-coffee', name: 'Lychee Tea', sizes: sized(13, 18) },
@@ -44,6 +46,7 @@ export const MENU_ITEMS = [
   { id: 'redvelvet', category: 'non-coffee', name: 'Redvelvet', sizes: sized(15, 20) },
   { id: 'matcha', category: 'non-coffee', name: 'Matcha', sizes: sized(15, 20) },
   { id: 'mineral', category: 'non-coffee', name: 'Mineral', price: K(5) },
+  { id: 'es-teh', category: 'non-coffee', name: 'Es Teh', price: K(5) },
 
   // Add-ons
   { id: 'extra-shot', category: 'add-ons', name: 'Extra Shot', price: K(5) },

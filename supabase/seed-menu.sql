@@ -1,4 +1,4 @@
--- Menu Ambloy Coffee (dari PDF menu), 51 produk.
+-- Menu Ambloy Coffee (dari PDF menu), 53 produk.
 -- Jalankan di SQL Editor Supabase, setelah schema.sql.
 -- Aman dijalankan ulang: produk dengan nama dan kategori yang sama dilewati.
 -- Tiap ukuran (M dan XL) menjadi satu produk sendiri, misalnya "Americano (M)".
@@ -36,6 +36,7 @@ from (values
   ('Moccacino (XL)', 'Kopi', 20000),
   ('Butterscotch (M)', 'Kopi', 15000),
   ('Butterscotch (XL)', 'Kopi', 20000),
+  ('Tubruk', 'Kopi', 6000),
   ('Extra Shot', 'Kopi', 5000),
   ('Lemon Tea (M)', 'Non-Kopi', 13000),
   ('Lemon Tea (XL)', 'Non-Kopi', 18000),
@@ -54,6 +55,7 @@ from (values
   ('Matcha (M)', 'Non-Kopi', 15000),
   ('Matcha (XL)', 'Non-Kopi', 20000),
   ('Mineral', 'Non-Kopi', 5000),
+  ('Es Teh', 'Non-Kopi', 5000),
   ('Mix Platter A', 'Snack', 25000),
   ('Mix Platter B', 'Snack', 35000),
   ('French Fries', 'Snack', 15000),

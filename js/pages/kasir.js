@@ -30,6 +30,10 @@ import {
 } from '../utils.js';
 
 const QUICK_NOTES = ['Less sugar', 'Tanpa gula', 'Less ice', 'Hangat'];
+// Menu dengan quick note sendiri. Pilihan dalam `exclusive` saling menggantikan.
+const ITEM_QUICK_NOTES = {
+  'es teh': { notes: ['Manis', 'Tawar', 'Less ice'], exclusive: ['Manis', 'Tawar'] },
+};
 const FIXED_CATEGORIES = ['Semua', 'Kopi', 'Non-Kopi', 'Makanan', 'Snack'];
 
 export function renderKasirPage(container, { openNavDrawer } = {}) {
@@ -262,7 +266,10 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
         ])
       : null;
 
-    const chipButtons = QUICK_NOTES.map((preset) => {
+    const itemNotes = ITEM_QUICK_NOTES[entry.name.trim().toLowerCase()];
+    const exclusive = (itemNotes?.exclusive || []).map((s) => s.toLowerCase());
+
+    const chipButtons = (itemNotes?.notes || QUICK_NOTES).map((preset) => {
       const btn = el('button', {
         type: 'button',
         className: 'chip-btn',
@@ -273,7 +280,10 @@ export function renderKasirPage(container, { openNavDrawer } = {}) {
           if (exists) {
             noteInput.value = parts.filter((p) => p.toLowerCase() !== preset.toLowerCase()).join(', ');
           } else {
-            noteInput.value = [...parts, preset].join(', ');
+            const kept = exclusive.includes(preset.toLowerCase())
+              ? parts.filter((p) => !exclusive.includes(p.toLowerCase()))
+              : parts;
+            noteInput.value = [...kept, preset].join(', ');
           }
           note = noteInput.value;
           syncModalSummary();
